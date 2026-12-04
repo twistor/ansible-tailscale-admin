@@ -276,3 +276,30 @@ def test_a_tailnet_is_addressed_by_name_when_given(
         tailscale_settings.main()
 
     assert server.requests[0].endswith("/tailnet/-1234567890123/settings")
+
+
+@pytest.mark.parametrize("minutes", [0, 180, 43200])
+def test_a_session_timeout_in_range_is_sent_as_the_field_the_api_names(
+    module_args: Any, module_result: Any, server: Any, minutes: int
+) -> None:
+    """Both limits are accepted, and 0, which turns the timeout off, is a value rather than an absent option."""
+    module_args({"api_token": TOKEN, "admin_console_session_timeout_minutes": minutes})
+
+    with module_result.success() as result:
+        tailscale_settings.main()
+
+    assert result["changed_settings"] == ["adminConsoleSessionTimeoutMinutes"]
+    assert server.patches == [{"adminConsoleSessionTimeoutMinutes": minutes}]
+
+
+@pytest.mark.parametrize("minutes", [-1, 43201])
+def test_a_session_timeout_out_of_range_fails_before_any_request(
+    module_args: Any, module_result: Any, server: Any, minutes: int
+) -> None:
+    module_args({"api_token": TOKEN, "admin_console_session_timeout_minutes": minutes})
+
+    with module_result.failure() as result:
+        tailscale_settings.main()
+
+    assert "admin_console_session_timeout_minutes" in result["msg"]
+    assert server.requests == []

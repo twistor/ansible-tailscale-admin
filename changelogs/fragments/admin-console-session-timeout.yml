@@ -1,0 +1,5 @@
+---
+minor_changes:
+  - tailscale_settings - add ``admin_console_session_timeout_minutes``
+    (``adminConsoleSessionTimeoutMinutes``), from 0 to 43200, where 0 turns the
+    timeout off.

@@ -72,6 +72,12 @@ options:
       - Where the externally managed policy lives.
     type: str
     version_added: 1.0.0
+  admin_console_session_timeout_minutes:
+    description:
+      - How many minutes an admin console session lasts for members of the
+        tailnet, from V(0) to V(43200). V(0) turns the timeout off.
+    type: int
+    version_added: 1.1.0
 """
 
 EXAMPLES = r"""
@@ -146,7 +152,11 @@ _FIELDS = {
     "https_enabled": "httpsEnabled",
     "acls_externally_managed_on": "aclsExternallyManagedOn",
     "acls_external_link": "aclsExternalLink",
+    "admin_console_session_timeout_minutes": "adminConsoleSessionTimeoutMinutes",
 }
+
+#: The range the API accepts for the session timeout, in minutes.
+_SESSION_TIMEOUT_RANGE = range(0, 43200 + 1)
 
 #: No option carries a default, so one left out arrives as None and is dropped
 #: from the request. A default would make "not mentioned" indistinguishable from
@@ -164,6 +174,7 @@ ARGUMENT_SPEC = connection_arguments(
     https_enabled={"type": "bool"},
     acls_externally_managed_on={"type": "bool"},
     acls_external_link={"type": "str"},
+    admin_console_session_timeout_minutes={"type": "int"},
 )
 
 
@@ -194,6 +205,11 @@ def differing(patch: dict, current: dict) -> dict:
 
 
 def run(module: AnsibleModule) -> None:
+    timeout = module.params.get("admin_console_session_timeout_minutes")
+    if timeout is not None and timeout not in _SESSION_TIMEOUT_RANGE:
+        module.fail_json(
+            msg=f"admin_console_session_timeout_minutes must be from 0 to 43200, not {timeout}."
+        )
     try:
         api = build_client(module.params)
         current = api.call("tailnet_settings_get", "GET").body
